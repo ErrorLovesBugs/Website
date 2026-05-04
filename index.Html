@@ -1,99 +1,255 @@
-html_content = '''<!DOCTYPE html>
-<html>
+<!DOCTYPE html>
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Join Server</title>
+    <title>Server Redirector | Modern Dark</title>
     <style>
+        :root {
+            --bg-color: #0f0f1a;
+            --card-bg: rgba(22, 33, 62, 0.8);
+            --accent: #e94560;
+            --text-main: #ffffff;
+            --text-dim: #a0a0a0;
+            --input-bg: #1a1a2e;
+            --navy-deep: #16213e;
+        }
+
         body {
-            background: #1a1a2e;
-            color: #fff;
-            font-family: 'Segoe UI', sans-serif;
+            background: var(--bg-color);
+            background-image: radial-gradient(circle at 50% 50%, #1a1a2e 0%, #0f0f1a 100%);
+            color: var(--text-main);
+            font-family: 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
             display: flex;
-            flex-direction: column;
             align-items: center;
             justify-content: center;
-            height: 100vh;
+            min-height: 100vh;
             margin: 0;
-            text-align: center;
+            overflow: hidden;
         }
-        .box {
-            background: #16213e;
+
+        .container {
+            background: var(--card-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
             padding: 40px;
-            border-radius: 16px;
-            box-shadow: 0 8px 32px rgba(0,0,0,0.4);
-            max-width: 400px;
+            border-radius: 24px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.5);
+            max-width: 450px;
             width: 90%;
+            text-align: center;
+            transform: translateY(0);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
         }
-        h1 { color: #e94560; margin-bottom: 10px; }
-        p { color: #a0a0a0; margin-bottom: 30px; }
+
+        .container:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
+        }
+
+        h1 {
+            font-size: 28px;
+            margin-bottom: 8px;
+            background: linear-gradient(90deg, #fff, var(--accent));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 800;
+        }
+
+        p {
+            color: var(--text-dim);
+            font-size: 14px;
+            margin-bottom: 25px;
+        }
+
+        .input-group {
+            margin-bottom: 15px;
+            text-align: left;
+        }
+
+        label {
+            display: block;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 6px;
+            color: var(--accent);
+            font-weight: bold;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px 16px;
+            background: var(--input-bg);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            color: white;
+            font-size: 14px;
+            outline: none;
+            box-sizing: border-box;
+            transition: border 0.2s;
+        }
+
+        input:focus {
+            border-color: var(--accent);
+        }
+
+        .btn-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
         .btn {
-            background: #e94560;
+            background: var(--accent);
             color: white;
             border: none;
-            padding: 16px 32px;
-            font-size: 18px;
+            padding: 14px;
+            font-size: 16px;
             border-radius: 12px;
             cursor: pointer;
+            font-weight: 600;
+            transition: filter 0.2s, transform 0.1s;
             text-decoration: none;
-            display: inline-block;
-            font-weight: bold;
-            transition: transform 0.2s;
+            display: block;
         }
-        .btn:hover { transform: scale(1.05); }
-        .info {
+
+        .btn:hover {
+            filter: brightness(1.2);
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        #status {
             margin-top: 20px;
             font-size: 12px;
+            font-family: monospace;
             color: #666;
-            word-break: break-all;
+        }
+
+        .hidden { display: none; }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        .error-shake {
+            animation: shake 0.2s ease-in-out 0s 2;
+            border-color: #ff4d4d !important;
         }
     </style>
 </head>
 <body>
-    <div class="box">
-        <h1>🎮 Join Roblox Server</h1>
-        <p>Tap the button below to join the exact server instance.</p>
-        <a id="joinBtn" class="btn" href="#">Join Server</a>
-        <div class="info" id="info"></div>
+
+    <div class="container">
+        <div id="redirect-ui" class="hidden">
+            <h1>Connecting...</h1>
+            <p>Launching Roblox via deep link protocol.</p>
+            <div class="btn-stack">
+                <a id="manual-btn" class="btn" href="#">Launch Manually</a>
+                <button onclick="window.location.reload()" class="btn btn-secondary">Back to Generator</button>
+            </div>
+        </div>
+
+        <div id="generator-ui">
+            <h1>Server Joiner</h1>
+            <p>Enter details to generate a direct join link.</p>
+            
+            <div class="input-group">
+                <label>Place ID</label>
+                <input type="number" id="placeInput" placeholder="e.g. 27539155">
+            </div>
+
+            <div class="input-group">
+                <label>Job ID (Server ID)</label>
+                <input type="text" id="jobInput" placeholder="Paste JobId here...">
+            </div>
+
+            <div class="btn-stack">
+                <button onclick="generateAndJoin()" class="btn">Join Server</button>
+                <button onclick="copyGeneratedLink()" class="btn btn-secondary">Copy Shareable Link</button>
+            </div>
+        </div>
+
+        <div id="status">Ready</div>
     </div>
 
     <script>
         const params = new URLSearchParams(window.location.search);
-        const placeId = params.get('placeId');
-        const jobId = params.get('jobId');
-        const gameName = params.get('name') || 'Game';
+        const urlPlaceId = params.get('placeId');
+        const urlJobId = params.get('jobId');
 
-        if (placeId && jobId) {
-            // Primary: roblox protocol (works if Roblox is installed)
-            const robloxUrl = `roblox://experiences/start?placeId=${placeId}&gameInstanceId=${jobId}`;
-            // Fallback: web URL
-            const webUrl = `https://www.roblox.com/games/${placeId}/${gameName}?gameInstanceId=${jobId}`;
+        const generatorUI = document.getElementById('generator-ui');
+        const redirectUI = document.getElementById('redirect-ui');
+        const statusText = document.getElementById('status');
 
-            const btn = document.getElementById('joinBtn');
-            btn.href = robloxUrl;
-            btn.innerText = `Join ${gameName}`;
-
-            // Auto-redirect after 1 second (optional)
+        // Logic for auto-redirection if params exist
+        if (urlPlaceId && urlJobId) {
+            generatorUI.classList.add('hidden');
+            redirectUI.classList.remove('hidden');
+            
+            const robloxUrl = `roblox://experiences/start?placeId=${urlPlaceId}&gameInstanceId=${urlJobId}`;
+            document.getElementById('manual-btn').href = robloxUrl;
+            
+            statusText.innerText = `Place: ${urlPlaceId} | Job: ${urlJobId.substring(0,8)}...`;
+            
+            // Trigger Protocol
             setTimeout(() => {
-                window.location.href = robloxUrl;
-            }, 1000);
+                window.location.assign(robloxUrl);
+            }, 500);
+        }
 
-            // If protocol fails after 3s, fallback to web
-            setTimeout(() => {
-                window.location.href = webUrl;
-            }, 4000);
+        function generateAndJoin() {
+            const pId = document.getElementById('placeInput').value;
+            const jId = document.getElementById('jobInput').value;
 
-            document.getElementById('info').innerText = `Place: ${placeId} | JobId: ${jobId}`;
-        } else {
-            document.getElementById('joinBtn').style.display = 'none';
-            document.getElementById('info').innerText = 'Missing placeId or jobId in URL';
+            if (!pId || !jId) {
+                if (!pId) document.getElementById('placeInput').classList.add('error-shake');
+                if (!jId) document.getElementById('jobInput').classList.add('error-shake');
+                
+                setTimeout(() => {
+                    document.getElementById('placeInput').classList.remove('error-shake');
+                    document.getElementById('jobInput').classList.remove('error-shake');
+                }, 500);
+                return;
+            }
+
+            const joinUrl = `roblox://experiences/start?placeId=${pId}&gameInstanceId=${jId}`;
+            window.location.assign(joinUrl);
+        }
+
+        function copyGeneratedLink() {
+            const pId = document.getElementById('placeInput').value;
+            const jId = document.getElementById('jobInput').value;
+
+            if (!pId || !jId) {
+                statusText.innerText = "Error: Fill both fields first";
+                return;
+            }
+
+            const baseUrl = window.location.origin + window.location.pathname;
+            const fullUrl = `${baseUrl}?placeId=${pId}&jobId=${jId}`;
+
+            navigator.clipboard.writeText(fullUrl).then(() => {
+                statusText.innerText = "Link copied to clipboard!";
+                setTimeout(() => statusText.innerText = "Ready", 2000);
+            });
         }
     </script>
 </body>
-</html>'''
-
-with open('/mnt/agents/output/roblox_redirect.html', 'w') as f:
-    f.write(html_content)
-
-print("Saved redirect.html")
-
+</html>
